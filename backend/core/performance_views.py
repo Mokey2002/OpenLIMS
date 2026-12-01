@@ -15,6 +15,7 @@ from settings_app.models import SystemSettings
 from workflow_requests.models import WorkflowRequest
 from workflow_requests.permissions import workflow_requests_for_user
 
+from .entities import get_accessible_entity_queryset
 from .serializers import MeSerializer
 
 
@@ -176,6 +177,9 @@ class MyWorkSummaryView(APIView):
                 "created_at",
             )[:5]
         )
+        projects = list(
+            get_accessible_entity_queryset("project", user).order_by("name").values("id", "code", "name")[:6]
+        )
 
         summary = {
             "assigned": assigned_work.count(),
@@ -192,6 +196,7 @@ class MyWorkSummaryView(APIView):
         return Response(
             {
                 "summary": summary,
+                "projects": projects,
                 "assigned_work": assigned_rows,
                 "overdue": overdue,
                 "notifications": notifications,

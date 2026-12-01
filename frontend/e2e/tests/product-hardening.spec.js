@@ -163,7 +163,7 @@ test("workflow navigation is cohesive and logout invalidates the browser session
   await expect(nav.getByText("Report", { exact: true })).toBeVisible();
 
   await page.getByText("Plan", { exact: true }).click();
-  await expect(page.getByRole("link", { name: "Projects" })).toHaveAttribute("href", "/projects");
+  await expect(nav.getByRole("link", { name: "Projects", exact: true })).toHaveAttribute("href", "/projects");
 
   await page.getByText("Receive", { exact: true }).click();
   await expect(page.getByRole("link", { name: "Samples", exact: true })).toHaveAttribute("href", "/samples");

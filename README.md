@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-v0.78.15-blue">
+  <img alt="Version" src="https://img.shields.io/badge/version-v0.78.16-blue">
   <img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-green">
   <img alt="Backend" src="https://img.shields.io/badge/backend-Django%20REST%20Framework-darkgreen">
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-React%20%2B%20Vite-61DAFB">
@@ -52,9 +52,18 @@ For updates, select a newer **published** release; selecting the installed versi
 
 | Version | Improvements | Details |
 | --- | --- | --- |
+| **v0.78.16** | Open projects directly from My Work and keep project links visible when another dashboard section fails to load. | [Projects on My Work and Dashboard](#projects-on-my-work-and-dashboard) |
 | **v0.78.15** | Open the seeded requester portal in one click from the shared sign-in page. | [One-click requester demo](#one-click-requester-demo) |
 | **v0.78.14** | Share requests and reports within client teams. Verify the server session before opening the workspace. | [Client team access](#client-team-access) |
-| **v0.78.13** | Publish requester submissions, sample receipts, and report releases to Apache Kafka. | [Kafka requester events](#kafka-requester-events) |
+
+### Projects on My Work and Dashboard
+
+After signing in, open a project from **Projects** beside **Your priorities** on
+**My Work**, even when you have no assigned work. Directors can access all
+projects. Other staff see the projects they belong to. The card shows up to six
+projects and links to **View all projects**. **Plan → Dashboard** loads its
+project list independently from samples, work items, and recent activity.
+The project workspace loads audit events when you open **Activity**.
 
 ### One-click requester demo
 
@@ -230,7 +239,7 @@ The project is designed as a lightweight, configurable, production-style foundat
 
 > **Status:** OpenLIMS is currently a production-style prototype. It is not yet a fully validated clinical, diagnostic, or regulated production LIMS.
 
-**Current development version:** `v0.78.15`.
+**Current development version:** `v0.78.16`.
 
 ## Personal favorites
 
@@ -248,7 +257,7 @@ directly from the repository owner.
 
 | Area | Capabilities |
 |---|---|
-| **My Work** | Unified assigned-work, workflow-request, experiment, QC, alert, notification, and overdue-work dashboard |
+| **My Work** | Project shortcuts, assigned work, workflow requests, experiments, QC, alerts, notifications, and overdue items |
 | **Samples** | Sample lifecycle tracking, aliquots and parent/child lineage, custody, statuses, attachments, custom fields, reason-for-change logging |
 | **Pipelines** | Dependency graphs, parallel and conditional steps, optional work, controlled retries, project/sample-type defaults, assignment by sample/batch/project, failure blocking, QC gates |
 | **Analyses & procedures** | Admin-configurable analysis types, required result schemas, versioned procedures, SOP links, expected duration |
@@ -1149,7 +1158,7 @@ The health check verifies:
 
 The sign-in page, lab workspace, and requester portal use `OPENLIMS_VERSION` in
 their footers. It comes from the generated `frontend/src/version.js` file.
-The current application version is **v0.78.15**.
+The current application version is **v0.78.16**.
 
 Footer source:
 
