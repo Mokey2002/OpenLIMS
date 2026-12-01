@@ -2,7 +2,7 @@
 
 **Primeros pasos:** [Instalación paso a paso](#instalación-paso-a-paso) · [Installation guide in English](README.md#installation)
 
-**Versión actual: v0.78.15.** Los pies de página de la pantalla de acceso, el área
+**Versión actual: v0.78.16.** Los pies de página de la pantalla de acceso, el área
 del laboratorio y el portal usan `OPENLIMS_VERSION` del archivo generado
 `frontend/src/version.js`. Antes de iniciar o compilar el frontend,
 `frontend/scripts/write-version.mjs` toma `VITE_OPENLIMS_VERSION`, el archivo raíz
@@ -34,9 +34,19 @@ Para actualizar, elige una versión **publicada** más reciente. Si ya está ins
 
 | Versión | Mejoras | Detalles |
 | --- | --- | --- |
+| **v0.78.16** | Acceso directo a los proyectos desde Mi trabajo. El panel conserva los enlaces a los proyectos si falla otra sección. | [Proyectos en Mi trabajo y el panel](#proyectos-en-mi-trabajo-y-el-panel) |
 | **v0.78.15** | Acceso con un clic al portal de demostración para solicitantes. | [Demostración con un clic](#demostración-para-solicitantes-con-un-clic) |
 | **v0.78.14** | Solicitudes e informes compartidos con equipos de clientes y verificación de la sesión antes de abrir el área de trabajo. | [Acceso para equipos de clientes](#acceso-para-equipos-de-clientes) |
-| **v0.78.13** | Eventos de envío, recepción y publicación de informes en Apache Kafka. | [Eventos de solicitudes en Kafka](#eventos-de-solicitudes-en-kafka) |
+
+## Proyectos en Mi trabajo y el panel
+
+Después de iniciar sesión, abre un proyecto desde **Proyectos**, junto a **Tus
+prioridades** en **Mi trabajo**, incluso si no tienes tareas asignadas. Los
+directores pueden abrir todos los proyectos. El resto del personal ve los
+proyectos de los que forma parte. La tarjeta muestra hasta seis y ofrece el
+enlace **Ver todos los proyectos**. **Plan → Panel** carga los proyectos
+por separado de las muestras, las tareas y la actividad reciente. El espacio
+del proyecto carga los eventos de auditoría al abrir **Actividad**.
 
 ## Demostración para solicitantes con un clic
 
@@ -211,7 +221,7 @@ OpenLIMS organiza proyectos, muestras, inventario, trabajos, resultados, control
 
 > **Estado actual:** OpenLIMS es un prototipo con arquitectura de producción. Todavía no es un LIMS clínico, diagnóstico o regulado completamente validado.
 
-**Versión de desarrollo actual:** `v0.78.15`
+**Versión de desarrollo actual:** `v0.78.16`
 
 **Demo:** http://35.164.28.250
 

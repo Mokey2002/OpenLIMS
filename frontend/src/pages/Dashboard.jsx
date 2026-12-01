@@ -10,8 +10,20 @@ import {
 } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import { apiGet } from "../api";
+import ProjectOverview from "../components/ProjectOverview";
 import { useLanguage } from "../i18n";
 import { auditAction, auditDescription, auditRecord } from "../utils/auditDisplay";
+
+const dashboardRequests = {
+  samples: "/api/v1/samples/",
+  events: "/api/v1/events/",
+  workItems: "/api/v1/work-items/",
+  projects: "/api/v1/projects/?page_size=6",
+};
+
+function listResults(data) {
+  return Array.isArray(data) ? data : data?.results ?? [];
+}
 
 function formatTimestamp(ts) {
   try {
@@ -104,51 +116,26 @@ function MetricCard({ title, value, note, tooltip, to }) {
 
 export default function Dashboard() {
   const { t, language } = useLanguage();
-  const [samples, setSamples] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [workItems, setWorkItems] = useState([]);
-  const [projects, setProjects] = useState([]);
-  const [me, setMe] = useState(null);
-  const [err, setErr] = useState("");
-
-  async function load() {
-    setErr("");
-
-    try {
-      const [samplesData, eventsData, workItemsData, projectsData, meData] =
-        await Promise.all([
-          apiGet("/api/samples/"),
-          apiGet("/api/events/"),
-          apiGet("/api/work-items/"),
-          apiGet("/api/projects/"),
-          apiGet("/api/me/"),
-        ]);
-
-      setSamples(samplesData.results || samplesData || []);
-      setEvents(eventsData.results || eventsData || []);
-      setWorkItems(workItemsData.results || workItemsData || []);
-      setProjects(projectsData.results || projectsData || []);
-      setMe(meData);
-    } catch (e) {
-      setErr(e.message || String(e));
-    }
-  }
+  const [datasets, setDatasets] = useState({});
 
   useEffect(() => {
-    const timer = window.setTimeout(load, 0);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    for (const [key, path] of Object.entries(dashboardRequests)) {
+      apiGet(path, { signal: controller.signal })
+        .then(data => {
+          if (!controller.signal.aborted) setDatasets(current => ({ ...current, [key]: { data } }));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setDatasets(current => ({ ...current, [key]: { error: true } }));
+        });
+    }
+    return () => controller.abort();
   }, []);
 
-  const isAdmin = me?.roles?.includes("admin");
-
-  const myProjects = useMemo(() => {
-    if (!me) return [];
-    if (isAdmin) return projects;
-
-    return projects.filter((project) =>
-      (project.member_usernames || []).includes(me.username)
-    );
-  }, [projects, me, isAdmin]);
+  const { samples: sampleRequest, events: eventRequest, workItems: workRequest, projects: projectRequest } = datasets;
+  const samples = listResults(sampleRequest?.data);
+  const events = listResults(eventRequest?.data);
+  const projects = projectRequest?.data ? listResults(projectRequest.data) : null;
 
   const recentEvents = useMemo(() => {
     return [...events]
@@ -195,37 +182,38 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {err && <Alert variant="danger">{err}</Alert>}
+      {(sampleRequest?.error || eventRequest?.error || workRequest?.error) && (
+        <Alert variant="warning">{t("Could not load all dashboard data.")}</Alert>
+      )}
 
       <div className="stat-grid mb-4">
         <MetricCard
           title="Total Samples"
-          value={samples.length}
-          note={`${statusCounts.REPORTED} reported`}
+          value={sampleRequest?.data ? samples.length : "—"}
+          note={sampleRequest?.data ? `${statusCounts.REPORTED} reported` : null}
           to="/samples"
           tooltip="Samples are the main lab records tracked through OpenLIMS. They can be linked to projects, containers, results, imports, events, and sequence workspaces."
         />
 
         <MetricCard
           title="Work Items"
-          value={workItems.length}
-          note={`${statusCounts.IN_PROGRESS} samples in progress`}
-          to="/work-items"
+          value={workRequest?.data ? listResults(workRequest.data).length : "—"}
+          note={sampleRequest?.data ? `${statusCounts.IN_PROGRESS} samples in progress` : null}
+          to="/work-queue"
           tooltip="Work items represent lab tasks or testing steps that need to be completed for samples, such as processing, QC review, or result generation."
         />
 
         <MetricCard
-          title={isAdmin ? "Visible Projects" : "My Projects"}
-          value={myProjects.length}
-          note={`${projects.length} total projects`}
+          title={t("Visible Projects")}
+          value={projectRequest?.data?.count ?? projects?.length ?? "—"}
           to="/projects"
           tooltip="Projects group related samples, project notes, team members, imports, results, and saved sequence workspaces together."
         />
 
         <MetricCard
           title="Events Logged"
-          value={events.length}
-          note={`${recentEvents.length} recent items below`}
+          value={eventRequest?.data ? events.length : "—"}
+          note={eventRequest?.data ? `${recentEvents.length} recent items below` : null}
           to="/events"
           tooltip="Events are the audit trail. They record important activity such as sample creation, updates, project posts, imports, and result processing."
         />
@@ -242,138 +230,101 @@ export default function Dashboard() {
                 </h5>
 
                 <Link to="/samples" className="text-decoration-none">
-                  {samples.length} total samples
+                  {sampleRequest?.data ? `${samples.length} total samples` : t("Samples")}
                 </Link>
               </div>
 
-              <Link to="/samples?status=REPORTED" className="text-decoration-none">
-                <div className="soft-card mb-3">
-                  <div className="d-flex justify-content-between mb-2">
-                    <span className="fw-semibold">
-                      Reported
-                      <InfoTooltip text="Reported samples have completed processing and have final results available." />
-                    </span>
-                    <span className="feed-meta">{statusCounts.REPORTED}</span>
-                  </div>
-                  <ProgressBar now={reportedPercent} />
-                </div>
-              </Link>
-
-              <Link
-                to="/samples?status=IN_PROGRESS"
-                className="text-decoration-none"
-              >
-                <div className="soft-card mb-3">
-                  <div className="d-flex justify-content-between mb-2">
-                    <span className="fw-semibold">
-                      In Progress
-                      <InfoTooltip text="In-progress samples are actively being processed or reviewed by the lab team." />
-                    </span>
-                    <span className="feed-meta">
-                      {statusCounts.IN_PROGRESS}
-                    </span>
-                  </div>
-                  <ProgressBar now={inProgressPercent} variant="info" />
-                </div>
-              </Link>
-
-              <Link to="/samples?status=QC" className="text-decoration-none">
-                <div className="soft-card mb-3">
-                  <div className="d-flex justify-content-between mb-2">
-                    <span className="fw-semibold">
-                      QC
-                      <InfoTooltip text="QC samples need quality control review before they can be reported or archived." />
-                    </span>
-                    <span className="feed-meta">{statusCounts.QC}</span>
-                  </div>
-                  <ProgressBar now={qcPercent} variant="warning" />
-                </div>
-              </Link>
-
-              <div className="row g-3 mt-1">
-                <div className="col-md-6">
-                  <Link
-                    to="/samples?status=RECEIVED"
-                    className="text-decoration-none"
-                  >
-                    <div className="soft-card h-100">
-                      <div className="feed-meta mb-1">
-                        Received
-                        <InfoTooltip text="Received samples have been entered into OpenLIMS but may not have started processing yet." />
+              {!sampleRequest?.data ? (
+                <div className="text-muted">{t(sampleRequest?.error ? "Could not load samples." : "Loading samples...")}</div>
+              ) : (
+                <>
+                  <Link to="/samples?status=REPORTED" className="text-decoration-none">
+                    <div className="soft-card mb-3">
+                      <div className="d-flex justify-content-between mb-2">
+                        <span className="fw-semibold">
+                          Reported
+                          <InfoTooltip text="Reported samples have completed processing and have final results available." />
+                        </span>
+                        <span className="feed-meta">{statusCounts.REPORTED}</span>
                       </div>
-                      <div className="fs-4 fw-bold">
-                        {statusCounts.RECEIVED}
-                      </div>
+                      <ProgressBar now={reportedPercent} />
                     </div>
                   </Link>
-                </div>
 
-                <div className="col-md-6">
                   <Link
-                    to="/samples?status=ARCHIVED"
+                    to="/samples?status=IN_PROGRESS"
                     className="text-decoration-none"
                   >
-                    <div className="soft-card h-100">
-                      <div className="feed-meta mb-1">
-                        Archived
-                        <InfoTooltip text="Archived samples are completed records kept for history, traceability, and audit purposes." />
+                    <div className="soft-card mb-3">
+                      <div className="d-flex justify-content-between mb-2">
+                        <span className="fw-semibold">
+                          In Progress
+                          <InfoTooltip text="In-progress samples are actively being processed or reviewed by the lab team." />
+                        </span>
+                        <span className="feed-meta">
+                          {statusCounts.IN_PROGRESS}
+                        </span>
                       </div>
-                      <div className="fs-4 fw-bold">
-                        {statusCounts.ARCHIVED}
-                      </div>
+                      <ProgressBar now={inProgressPercent} variant="info" />
                     </div>
                   </Link>
-                </div>
-              </div>
+
+                  <Link to="/samples?status=QC" className="text-decoration-none">
+                    <div className="soft-card mb-3">
+                      <div className="d-flex justify-content-between mb-2">
+                        <span className="fw-semibold">
+                          QC
+                          <InfoTooltip text="QC samples need quality control review before they can be reported or archived." />
+                        </span>
+                        <span className="feed-meta">{statusCounts.QC}</span>
+                      </div>
+                      <ProgressBar now={qcPercent} variant="warning" />
+                    </div>
+                  </Link>
+
+                  <div className="row g-3 mt-1">
+                    <div className="col-md-6">
+                      <Link
+                        to="/samples?status=RECEIVED"
+                        className="text-decoration-none"
+                      >
+                        <div className="soft-card h-100">
+                          <div className="feed-meta mb-1">
+                            Received
+                            <InfoTooltip text="Received samples have been entered into OpenLIMS but may not have started processing yet." />
+                          </div>
+                          <div className="fs-4 fw-bold">
+                            {statusCounts.RECEIVED}
+                          </div>
+                        </div>
+                      </Link>
+                    </div>
+
+                    <div className="col-md-6">
+                      <Link
+                        to="/samples?status=ARCHIVED"
+                        className="text-decoration-none"
+                      >
+                        <div className="soft-card h-100">
+                          <div className="feed-meta mb-1">
+                            Archived
+                            <InfoTooltip text="Archived samples are completed records kept for history, traceability, and audit purposes." />
+                          </div>
+                          <div className="fs-4 fw-bold">
+                            {statusCounts.ARCHIVED}
+                          </div>
+                        </div>
+                      </Link>
+                    </div>
+                  </div>
+                </>
+              )}
             </Card.Body>
           </Card>
         </div>
 
         <div className="col-lg-5">
-          <Card className="app-card h-100">
-            <Card.Body>
-              <div className="toolbar-row mb-3">
-                <h5 className="section-title mb-0">
-                  {isAdmin ? "Projects" : "My Projects"}
-                  <InfoTooltip text="Projects organize related lab work. A project can include samples, team members, project feed notes, results, imports, and linked sequence workspaces." />
-                </h5>
-
-                <Link to="/projects" className="text-decoration-none">
-                  View all
-                </Link>
-              </div>
-
-              {myProjects.length === 0 ? (
-                <div className="empty-state">No projects available yet.</div>
-              ) : (
-                <div className="d-grid gap-2">
-                  {myProjects.slice(0, 6).map((project) => (
-                    <Link
-                      key={project.id}
-                      to={`/projects/${project.id}`}
-                      className="text-decoration-none"
-                    >
-                      <div className="soft-card">
-                        <div className="d-flex justify-content-between align-items-center">
-                          <div>
-                            <div className="fw-semibold">
-                              {project.code} - {project.name}
-                            </div>
-
-                            <div className="feed-meta">
-                              {project.sample_count ?? 0} samples
-                            </div>
-                          </div>
-
-                          <Badge bg="dark">Open</Badge>
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </Card.Body>
-          </Card>
+          <ProjectOverview projects={projects?.slice(0, 6)} unavailable={projectRequest?.error} />
         </div>
       </div>
 
@@ -390,7 +341,9 @@ export default function Dashboard() {
             </Link>
           </div>
 
-          {recentEvents.length === 0 ? (
+          {!eventRequest?.data ? (
+            <div className="text-muted">{t(eventRequest?.error ? "Could not load recent events." : "Loading...")}</div>
+          ) : recentEvents.length === 0 ? (
             <div className="empty-state">No recent events yet.</div>
           ) : (
             <Table responsive hover className="app-table">

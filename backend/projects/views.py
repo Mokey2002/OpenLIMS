@@ -1,5 +1,6 @@
 from rest_framework.viewsets import ModelViewSet
 
+from core.entities import get_accessible_entity_queryset
 from core.permissions import (
     IsAuthenticatedProjectReadAdminWrite,
     IsAuthenticatedReadOnlyOrTechAdminWrite,
@@ -7,7 +8,7 @@ from core.permissions import (
 from events.models import Event
 from notifications.models import Notification
 
-from .models import Project, ProjectPost
+from .models import ProjectPost
 from .serializers import ProjectSerializer, ProjectPostSerializer
 
 
@@ -16,18 +17,11 @@ class ProjectViewSet(ModelViewSet):
     serializer_class = ProjectSerializer
 
     def get_queryset(self):
-        user = self.request.user
-        queryset = (
-            Project.objects
+        return (
+            get_accessible_entity_queryset("project", self.request.user)
             .prefetch_related("members", "samples", "linked_samples")
-            .all()
             .order_by("name")
         )
-
-        if user.is_superuser or user.groups.filter(name="admin").exists():
-            return queryset
-
-        return queryset.filter(members=user)
 
 
 class ProjectPostViewSet(ModelViewSet):

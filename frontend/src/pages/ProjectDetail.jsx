@@ -171,7 +171,7 @@ function ProjectWorkspace({ id }) {
   const [imports, setImports] = useState([]);
   const [sequences, setSequences] = useState([]);
   const [alignments, setAlignments] = useState([]);
-  const [events, setEvents] = useState([]);
+  const [activity, setActivity] = useState(null);
   const [me, setMe] = useState(null);
 
   const [err, setErr] = useState("");
@@ -209,7 +209,6 @@ function ProjectWorkspace({ id }) {
         importsData,
         sequencesData,
         alignmentsData,
-        eventsData,
         meData,
       ] = await Promise.all([
         apiGet(`/api/projects/${id}/`),
@@ -223,7 +222,6 @@ function ProjectWorkspace({ id }) {
         apiGet(`/api/import-jobs/`),
         apiGet(`/api/sequences/?project=${id}`),
         apiGet(`/api/alignment-jobs/?project=${id}`),
-        apiGet(`/api/events/`),
         apiGet(`/api/me/`),
       ]);
 
@@ -238,7 +236,6 @@ function ProjectWorkspace({ id }) {
       const importList = importsData.results || importsData || [];
       const sequenceList = sequencesData.results || sequencesData || [];
       const alignmentList = alignmentsData.results || alignmentsData || [];
-      const eventList = eventsData.results || eventsData || [];
 
       const customFieldPairs = await Promise.all(
         sampleList.map(async (sample) => {
@@ -272,22 +269,6 @@ function ProjectWorkspace({ id }) {
         importList.filter((job) => String(job.project) === String(id))
       );
 
-      setEvents(
-        eventList.filter((event) => {
-          const payload = event.payload || {};
-
-          return (
-            String(payload.project_id) === String(id) ||
-            String(payload.project) === String(id) ||
-            payload.project_code === projectData.code ||
-            (
-              event.entity_type === "Project" &&
-              String(event.entity_id) === String(id)
-            )
-          );
-        })
-      );
-
       const initialMembers = (projectData.members || []).map(
         (memberId, idx) => ({
           id: memberId,
@@ -312,6 +293,30 @@ function ProjectWorkspace({ id }) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => {
+    if (section !== "activity" || !project) return;
+    const controller = new AbortController();
+
+    apiGet("/api/events/", { signal: controller.signal })
+      .then(data => {
+        if (controller.signal.aborted) return;
+
+        const events = (data.results || data || []).filter(event => {
+          const payload = event.payload || {};
+          return String(payload.project_id) === id
+            || String(payload.project) === id
+            || payload.project_code === project.code
+            || (event.entity_type === "Project" && String(event.entity_id) === id);
+        });
+        setActivity({ events });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setActivity({ error: true });
+      });
+
+    return () => controller.abort();
+  }, [id, project, section]);
 
   const userIsAdmin = isAdmin(me);
   const visibleSamples = useMemo(() => filterProjectSamples(samples, sampleQuery), [samples, sampleQuery]);
@@ -466,10 +471,10 @@ function ProjectWorkspace({ id }) {
   }, [alignments]);
 
   const recentEvents = useMemo(() => {
-    return [...events]
+    return [...(activity?.events ?? [])]
       .sort((a, b) => new Date(b.timestamp || b.created_at) - new Date(a.timestamp || a.created_at))
       .slice(0, 8);
-  }, [events]);
+  }, [activity]);
 
   async function assignWorkflow(e) {
     e.preventDefault();
@@ -1328,10 +1333,14 @@ function ProjectWorkspace({ id }) {
         <Card.Body>
           <div className="toolbar-row mb-3">
             <h5 className="section-title mb-0">Recent Project Activity</h5>
-            <Badge bg="dark">{recentEvents.length}</Badge>
+            {activity?.events && <Badge bg="dark">{recentEvents.length}</Badge>}
           </div>
 
-          {recentEvents.length === 0 ? (
+          {!activity ? (
+            <div className="text-muted" role="status">Loading project activity...</div>
+          ) : activity.error ? (
+            <Alert variant="warning">Could not load project activity.</Alert>
+          ) : recentEvents.length === 0 ? (
             <div className="empty-state">No project activity found.</div>
           ) : (
             <Table responsive hover className="app-table">

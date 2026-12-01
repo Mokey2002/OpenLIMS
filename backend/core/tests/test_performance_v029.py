@@ -93,6 +93,20 @@ class PerformanceV029Tests(TestCase):
         self.assertIn("notebook", response.data["feature_flags"])
         self.assertIn("registry", response.data["feature_flags"])
 
+    def test_my_work_lists_up_to_six_projects_even_without_assigned_work(self):
+        Project.objects.bulk_create([
+            Project(name=f"Study {index}", code=f"STUDY-{index}") for index in range(6)
+        ])
+
+        response = self.client.get("/api/v1/my-work/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["summary"]["assigned"], 0)
+        self.assertEqual(
+            [project["code"] for project in response.data["projects"]],
+            [self.project.code, "STUDY-0", "STUDY-1", "STUDY-2", "STUDY-3", "STUDY-4"],
+        )
+
     def test_session_bootstrap_returns_tech_username_and_role(self):
         tech = User.objects.create_user(username="peter", password="test-password")
         tech_group, _ = Group.objects.get_or_create(name="tech")

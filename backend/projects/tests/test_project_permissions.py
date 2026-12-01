@@ -85,3 +85,18 @@ def test_tech_role_does_not_grant_access_to_unassigned_projects():
     ids = {item["id"] for item in results}
     assert assigned.id in ids
     assert hidden.id not in ids
+
+
+def test_my_work_projects_follow_the_same_access_rules_as_the_project_list(
+    admin_user, member_user, other_user, project,
+):
+    unassigned = Project.objects.create(name="Project B", code="PB")
+
+    for user, expected in [(admin_user, [project.pk, unassigned.pk]), (member_user, [project.pk]), (other_user, [])]:
+        client = auth_client(user)
+        listed = client.get("/api/v1/projects/")
+        my_work = client.get("/api/v1/my-work/")
+
+        assert listed.status_code == my_work.status_code == 200
+        assert [row["id"] for row in listed.data["results"]] == expected
+        assert [row["id"] for row in my_work.data["projects"]] == expected

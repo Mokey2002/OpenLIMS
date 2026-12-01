@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { apiGet } from "../api";
 import { prioritizeWork, workAction } from "../utils/workPriorities.mjs";
 import GettingStartedActions from "../components/GettingStartedActions";
+import ProjectOverview from "../components/ProjectOverview";
 import WorkspacePreferences from "../components/WorkspacePreferences";
 import { defaultWorkspace } from "../workspaceDefaults";
 import { useLanguage } from "../i18n";
@@ -99,19 +100,24 @@ export default function MyWork() {
         <Button variant="outline-dark" size="sm" onClick={load} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</Button>
       </div>
 
-      <Card className="app-card mb-4">
-        <Card.Body>
-          <h3 className="h5">{t("Your priorities")}</h3>
-          <p className="text-muted">{t("Overdue work comes first, followed by results needing review or a retry. Open an item to check its details before acting.")}</p>
-          <div className="d-flex gap-2 flex-wrap">
-            {summary.overdue > 0 && <Button href="#overdue" variant="outline-danger">{t("Check overdue work")} ({summary.overdue})</Button>}
-            {summary.qc > 0 && <Button as={Link} to="/qc-review" variant="outline-dark">{t("Review results")} ({summary.qc})</Button>}
-            {data.notebook_enabled && summary.experiments > 0 && <Button as={Link} to="/notebook" variant="outline-dark">{t("Continue experiment")} ({summary.experiments})</Button>}
-            {summary.requests > 0 && <Button as={Link} to="/workflow-requests" variant="outline-dark">{t("Review requests")} ({summary.requests})</Button>}
-          </div>
-          {summary.assigned === 0 && summary.overdue === 0 && summary.qc === 0 && summary.experiments === 0 && summary.requests === 0 && <><p>{t("You have no active priorities. Register a sample or import a file to begin, or ask your project administrator to assign work.")}</p><GettingStartedActions /></>}
-        </Card.Body>
-      </Card>
+      <Row className="g-3 mb-4">
+        <Col lg={data.projects ? 7 : 12}>
+          <Card className="app-card h-100">
+            <Card.Body>
+              <h3 className="h5">{t("Your priorities")}</h3>
+              <p className="text-muted">{t("Overdue work comes first, followed by results needing review or a retry. Open an item to check its details before acting.")}</p>
+              <div className="d-flex gap-2 flex-wrap">
+                {summary.overdue > 0 && <Button href="#overdue" variant="outline-danger">{t("Check overdue work")} ({summary.overdue})</Button>}
+                {summary.qc > 0 && <Button as={Link} to="/qc-review" variant="outline-dark">{t("Review results")} ({summary.qc})</Button>}
+                {data.notebook_enabled && summary.experiments > 0 && <Button as={Link} to="/notebook" variant="outline-dark">{t("Continue experiment")} ({summary.experiments})</Button>}
+                {summary.requests > 0 && <Button as={Link} to="/workflow-requests" variant="outline-dark">{t("Review requests")} ({summary.requests})</Button>}
+              </div>
+              {summary.assigned === 0 && summary.overdue === 0 && summary.qc === 0 && summary.experiments === 0 && summary.requests === 0 && <><p>{t("You have no active priorities. Register a sample or import a file to begin, or ask your project administrator to assign work.")}</p><GettingStartedActions /></>}
+            </Card.Body>
+          </Card>
+        </Col>
+        {data.projects && <Col lg={5}><ProjectOverview projects={data.projects} /></Col>}
+      </Row>
       <WorkspacePreferences value={view} onChange={setView} />
       <p><Link to="/getting-started">{language === "es" ? "Primeros pasos: configura tu laboratorio" : "Getting started: set up your lab"}</Link></p>
       {view.widgets.includes("summary") && <Row className="g-3 mb-4">

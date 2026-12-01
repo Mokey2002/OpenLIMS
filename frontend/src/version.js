@@ -1,1 +1,1 @@
-export const OPENLIMS_VERSION = "0.78.15";
+export const OPENLIMS_VERSION = "0.78.16";

@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 for (const role of ['admin', 'viewer']) {
   test(`project navigation and sample search for ${role}`, async ({ page }) => {
+    let activityRequests = 0;
     await page.route('**/api/**', async route => {
       const path = new URL(route.request().url()).pathname;
       let body = [];
@@ -11,6 +12,7 @@ for (const role of ['admin', 'viewer']) {
       else if (path === '/api/v1/client-teams/') body = { teams: [], requesters: [] };
       else if (path === '/api/v1/samples/') body = { count: 1, next: null, results: [{ id: 1, sample_id: 'S-101', status: 'QC' }] };
       else if (path.endsWith('/custom-fields/')) body = { fields: {} };
+      else if (path === '/api/v1/events/') activityRequests += 1;
       await route.fulfill({ json: body });
     });
     await page.goto('/projects/1');
@@ -27,5 +29,9 @@ for (const role of ['admin', 'viewer']) {
     await page.getByRole('button', { name: 'Team', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Save Team', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
     await expect(page.getByRole('button', { name: 'Create client team', exact: true })).toHaveCount(role === 'admin' ? 1 : 0);
+    expect(activityRequests).toBe(0);
+    await page.getByRole('button', { name: 'Activity', exact: true }).click();
+    await expect(page.getByText('No project activity found.')).toBeVisible();
+    expect(activityRequests).toBe(1);
   });
 }
