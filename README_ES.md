@@ -11,6 +11,10 @@ o `development`, en ese orden. Una variable `VITE_OPENLIMS_VERSION` explícita
 prevalece sobre la versión normal. Al cambiar de versión, actualiza `VERSION`,
 regenera `frontend/src/version.js` y mantén sincronizadas ambas guías.
 
+## OpenLIMS para iPhone
+
+[Ver OpenLIMS en el App Store](https://apps.apple.com/app/id6845803420)
+
 ## Probar la demostración local
 
 Requiere Docker Engine/Desktop con Compose v2, Python 3.10+ y curl en Linux, macOS o WSL2. **Las descargas estarán disponibles cuando termine la publicación o recuperación de v0.78.1.** No hay que compilar la aplicación.

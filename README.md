@@ -25,6 +25,10 @@
 
 **Getting started:** [Installation guide](#installation) · [Guía de instalación en español](README_ES.md#instalación-paso-a-paso)
 
+## OpenLIMS for iPhone
+
+[View OpenLIMS on the App Store](https://apps.apple.com/app/id6845803420)
+
 ## Try the local demo
 
 Requires Docker Engine/Desktop with Compose v2, Python 3.10+ and curl on Linux, macOS or WSL2. **These downloads become available when publication or recovery of the v0.78.1 release completes.** No application source build is required.
